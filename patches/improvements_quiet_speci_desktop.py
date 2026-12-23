@@ -2,41 +2,34 @@ from pathlib import Path
 hp = Path('index.html')
 h = hp.read_text(encoding='utf-8')
 
-# 1. Route operational alerts through quiet-hours wrapper
-# Significant conditions
-old = "ntfyPublish(`${icao} — significant conditions`,body,['zap'],4);"
-new = "ntfyPublishActive(`${icao} — significant conditions`,body,['zap'],4);"
+# 1. Significant conditions
+old = 'ntfyPublish(`${icao} — significant conditions`,body,[\'zap\'],4);'
+new = 'ntfyPublishActive(`${icao} — significant conditions`,body,[\'zap\'],4);'
 if old in h:
     h = h.replace(old, new, 1)
     print('significant -> Active')
 else:
     print('WARN significant')
 
-# TNCA gust/TS
+# 2. TNCA (multiline)
 old = "ntfyPublish(\n          'TNCA — '+(tncaGust&&tsPresent?'gust + TS':(tncaGust?'gust > 35kt':'thunderstorm')),"
 new = "ntfyPublishActive(\n          'TNCA — '+(tncaGust&&tsPresent?'gust + TS':(tncaGust?'gust > 35kt':'thunderstorm')),"
 if old in h:
     h = h.replace(old, new, 1)
     print('TNCA -> Active')
 else:
-    # try single line form
-    old2 = "ntfyPublish('TNCA — '+(tncaGust&&tsPresent?'gust + TS':(tncaGust?'gust > 35kt':'thunderstorm')),"
-    if old2 in h:
-        h = h.replace(old2, old2.replace('ntfyPublish(', 'ntfyPublishActive('), 1)
-        print('TNCA single -> Active')
-    else:
-        print('WARN TNCA')
+    print('WARN TNCA')
 
-# SPECI
+# 3. SPECI
 old = "ntfyPublish('SPECI — '+icao, tStr+' — special report issued.\\n'+(metarLine||parsed.raw||''), ['zap'], 4);"
 new = "ntfyPublishActive('SPECI — '+icao, tStr+' — special report issued.\\n'+(metarLine||parsed.raw||''), ['zap'], 4);"
 if old in h:
     h = h.replace(old, new, 1)
     print('SPECI -> Active')
 else:
-    print('WARN SPECI ntfy')
+    print('WARN SPECI')
 
-# New radiosonde
+# 4. Radiosonde
 old = "ntfyPublish('New TNCC radiosonde',"
 new = "ntfyPublishActive('New TNCC radiosonde',"
 if old in h:
@@ -45,7 +38,7 @@ if old in h:
 else:
     print('WARN radiosonde')
 
-# 2. SPECI detection: also treat raw starting with SPECI
+# 5. SPECI detection: also match raw starting with SPECI
 old = '''        const minute=parseInt(sm[3],10);
         const routine=(typeof SPECI_ROUTINE_MIN!=='undefined'&&SPECI_ROUTINE_MIN[icao]!=null)?SPECI_ROUTINE_MIN[icao]:0;
         if(minute!==routine){'''
@@ -59,23 +52,23 @@ if old in h:
 else:
     print('WARN SPECI detection')
 
-# 3. Desktop polish for METAR table
+# 6. Desktop METAR table polish
 desktop = '''
 @media(min-width:1400px){
   td.station{font-size:var(--fs-29);}
   td.time{font-size:var(--fs-20);}
   td.wind{font-size:var(--fs-21);}
   td.clouds{font-size:var(--fs-20);}
-  td.vis, td.wx, td.qnh{font-size:var(--fs-18);}
 }
 '''
 marker = '@media(min-width:1400px){.page{padding:16px 34px;}}'
 if marker in h and 'td.station{font-size:var(--fs-29)' not in h:
     h = h.replace(marker, marker + desktop, 1)
-    print('desktop table polish added')
+    print('desktop polish added')
 else:
-    print('WARN desktop marker or already present')
+    print('WARN desktop')
 
 hp.write_text(h, encoding='utf-8')
-print('done')
-print('ntfyPublishActive uses:', h.count('ntfyPublishActive('))
+print('ntfyPublishActive calls:', h.count('ntfyPublishActive('))
+print('startsWithSpeci:', 'startsWithSpeci' in h)
+print('desktop:', 'td.station{font-size:var(--fs-29)' in h)
