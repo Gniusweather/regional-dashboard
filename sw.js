@@ -1,5 +1,5 @@
 /* Regional Weather Centre — service worker (app-shell cache, live data passthrough) */
-const CACHE = 'rwc-shell-v52';
+const CACHE = 'rwc-shell-v53';
 const ASSETS = [
   './',
   './index.html',
